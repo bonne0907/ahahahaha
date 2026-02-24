@@ -127,10 +127,67 @@
       pointer-events: none;
     }
     .lock-icon { font-size: 1.1rem; }
-    .lock-threshold {
+
+    /* アンロック条件プログレス */
+    .area-conds { margin-top: 0.6rem; }
+    .cond-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 0.3rem;
+    }
+    .cond-label {
+      font-size: 0.6rem;
+      color: var(--muted);
+      width: 2.4rem;
+      flex-shrink: 0;
+    }
+    .cond-bar-bg {
+      flex: 1;
+      height: 3px;
+      background: var(--bg2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .cond-bar-fill {
+      height: 100%;
+      background: var(--amber);
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+    .cond-bar-fill.done { background: var(--blue); }
+    .cond-val {
       font-family: 'Syne', sans-serif;
-      font-size: 0.75rem;
-      color: var(--amber);
+      font-size: 0.58rem;
+      color: var(--muted);
+      white-space: nowrap;
+      min-width: 5.5rem;
+      text-align: right;
+    }
+
+    /* アンロックトースト通知 */
+    .toast-wrap {
+      position: fixed;
+      top: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--blue-dark);
+      color: #fff;
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(26,58,92,0.3);
+      animation: fadeUp 0.3s ease forwards;
+      opacity: 0;
     }
 
     /* デバッグパネル */
@@ -202,16 +259,20 @@
   <p class="section-title">営業エリア</p>
   <div class="areas" id="areas-grid"></div>
 
-  <!-- 動作確認用（初期値変更でUIが切り替わることを確認） -->
+  <!-- 動作確認用 -->
   <div class="debug fade-up" style="animation-delay:0.15s">
-    <p>▼ 動作確認：売上を加算してエリアアンロックを確認</p>
+    <p>▼ 動作確認：売上・来店を加算して条件達成→アンロックを確認</p>
     <div class="debug-btns">
-      <button class="btn" onclick="window.gameState.updateRevenue(200000)">+20万</button>
-      <button class="btn" onclick="window.gameState.updateRevenue(500000)">+50万</button>
-      <button class="btn" onclick="window.gameState.updateRevenue(1000000)">+100万</button>
+      <button class="btn" onclick="window.gameState.updateRevenue(200000)">売上+20万</button>
+      <button class="btn" onclick="window.gameState.updateRevenue(500000)">売上+50万</button>
+      <button class="btn" onclick="window.gameState.recordVisit(10)">来店+10</button>
+      <button class="btn" onclick="window.gameState.recordVisit(30)">来店+30</button>
+      <button class="btn" onclick="window.gameState.advanceWeek()">週次進行</button>
       <button class="btn danger" onclick="window.gameState.resetState()">リセット</button>
     </div>
   </div>
+
+  <div class="toast-wrap" id="toast-wrap"></div>
 
   <nav>
     <a href="MENTE_main.html" class="active">営業</a>
@@ -222,10 +283,23 @@
 
   <script src="store/gameState.js"></script>
   <script>
-    const { getState, subscribe, AREAS } = window.gameState;
+    const { getState, subscribe, AREAS, clearNewlyUnlocked } = window.gameState;
 
-    function fmt(n) {
-      return '¥' + n.toLocaleString('ja-JP');
+    function fmt(n)  { return '¥' + n.toLocaleString('ja-JP'); }
+    function fmtK(n) { return n >= 10000 ? Math.floor(n / 10000) + '万' : fmt(n); }
+
+    // アンロックトースト
+    function showToast(text) {
+      const wrap = document.getElementById('toast-wrap');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = text;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.transition = 'opacity 0.3s ease';
+        el.style.opacity = '0';
+        setTimeout(() => { if (el.parentNode) wrap.removeChild(el); }, 300);
+      }, 2500);
     }
 
     function renderAreas(state) {
@@ -236,12 +310,37 @@
         const card = document.createElement('div');
         card.className = 'area-card fade-up ' + (unlocked ? 'unlocked' : '');
         card.style.animationDelay = (i * 0.06) + 's';
+
+        // 未解放エリアの条件プログレスバー
+        let condsHtml = '';
+        if (!unlocked && area.cond.revenue > 0) {
+          const revPct = Math.min(100, Math.round(state.totalRevenue / area.cond.revenue * 100));
+          const visPct = Math.min(100, Math.round(state.totalVisits  / area.cond.visits  * 100));
+          condsHtml = `
+            <div class="area-conds">
+              <div class="cond-row">
+                <span class="cond-label">売上</span>
+                <div class="cond-bar-bg">
+                  <div class="cond-bar-fill${revPct >= 100 ? ' done' : ''}" style="width:${revPct}%"></div>
+                </div>
+                <span class="cond-val">${fmtK(state.totalRevenue)} / ${fmtK(area.cond.revenue)}</span>
+              </div>
+              <div class="cond-row">
+                <span class="cond-label">来店</span>
+                <div class="cond-bar-bg">
+                  <div class="cond-bar-fill${visPct >= 100 ? ' done' : ''}" style="width:${visPct}%"></div>
+                </div>
+                <span class="cond-val">${state.totalVisits} / ${area.cond.visits}回</span>
+              </div>
+            </div>`;
+        }
+
         card.innerHTML = `
           <div class="area-name">${area.name}</div>
-          <div class="area-status">${unlocked ? '営業中' : '未開放'}</div>
+          <div class="area-status">${unlocked ? '✓ 営業中' : '未解放'}</div>
+          ${condsHtml}
           <div class="lock-overlay">
             <div class="lock-icon">🔒</div>
-            <div class="lock-threshold">${fmt(area.threshold)}〜</div>
           </div>
         `;
         grid.appendChild(card);
@@ -253,6 +352,15 @@
       document.getElementById('weekly-revenue').textContent = fmt(state.weeklyRevenue);
       document.getElementById('total-revenue').textContent = fmt(state.totalRevenue);
       renderAreas(state);
+
+      // アンロック通知
+      if (state.newlyUnlocked.length > 0) {
+        state.newlyUnlocked.forEach(id => {
+          const area = AREAS.find(a => a.id === id);
+          if (area) showToast('🎉 ' + area.name + 'エリアが解放されました');
+        });
+        clearNewlyUnlocked();
+      }
     }
 
     subscribe(render);

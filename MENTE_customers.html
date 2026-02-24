@@ -24,7 +24,6 @@
       min-height: 100vh;
       padding-bottom: 64px;
     }
-
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(12px); }
       to   { opacity: 1; transform: translateY(0); }
@@ -42,10 +41,20 @@
       font-size: 1.4rem;
       letter-spacing: 0.12em;
     }
-    header p {
-      font-size: 0.7rem;
-      opacity: 0.6;
-      margin-top: 0.2rem;
+    header p { font-size: 0.7rem; opacity: 0.6; margin-top: 0.2rem; }
+
+    /* 誕生日・記念日アラートバナー */
+    .alert-item {
+      background: #fff8ee;
+      border-left: 3px solid var(--amber);
+      padding: 0.5rem 1.5rem;
+      font-size: 0.72rem;
+      color: #7a5010;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      opacity: 0;
+      animation: fadeUp 0.3s ease forwards;
     }
 
     /* エリアタブ */
@@ -69,20 +78,10 @@
       white-space: nowrap;
       transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
-    .tab.active {
-      background: var(--blue-dark);
-      color: #fff;
-      border-color: var(--blue-dark);
-    }
-    /* ロックされたタブ（display:none禁止） */
-    .tab.locked {
-      opacity: 0.4;
-      pointer-events: none;
-      cursor: default;
-    }
+    .tab.active { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
 
     /* 顧客リスト */
-    .list { padding: 1rem 1.5rem; }
+    .list { padding: 0.5rem 1.5rem 1rem; }
     .customer-row {
       background: #fff;
       border: 1px solid var(--border);
@@ -90,11 +89,14 @@
       padding: 0.85rem 1rem;
       margin-bottom: 0.6rem;
       display: flex;
-      align-items: center;
-      gap: 1rem;
+      align-items: flex-start;
+      gap: 0.85rem;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
+    .customer-row:hover { border-color: var(--blue); box-shadow: 0 2px 8px rgba(74,122,170,0.1); }
     .customer-avatar {
-      width: 36px; height: 36px;
+      width: 38px; height: 38px;
       border-radius: 50%;
       background: var(--bg2);
       display: flex;
@@ -103,51 +105,44 @@
       font-size: 1rem;
       flex-shrink: 0;
     }
-    .customer-info { flex: 1; }
-    .customer-name {
-      font-family: 'Shippori Mincho', serif;
-      font-size: 0.95rem;
-      color: var(--blue-dark);
+    .customer-info { flex: 1; min-width: 0; }
+    .customer-name-row { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+    .customer-name { font-family: 'Shippori Mincho', serif; font-size: 0.95rem; color: var(--blue-dark); }
+    .vip-badge {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.58rem;
+      font-weight: 700;
+      padding: 0.1rem 0.4rem;
+      border-radius: 3px;
+      letter-spacing: 0.06em;
     }
+    .badge-platinum { background: #7b6fa0; color: #fff; }
+    .badge-gold     { background: var(--amber); color: #fff; }
+    .badge-silver   { background: #8a9aaa; color: #fff; }
+    .badge-bronze   { background: #a07050; color: #fff; }
     .customer-meta {
       font-size: 0.68rem;
       color: var(--muted);
-      margin-top: 0.15rem;
+      margin-top: 0.25rem;
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
     }
-    .customer-spend {
-      font-family: 'Syne', sans-serif;
-      font-size: 0.85rem;
-      color: var(--amber);
-    }
+    .customer-right { text-align: right; flex-shrink: 0; }
+    .customer-spend { font-family: 'Syne', sans-serif; font-size: 0.82rem; color: var(--amber); }
+    .customer-label { font-size: 0.62rem; color: var(--muted); margin-top: 0.2rem; }
 
-    /* エリアロックオーバーレイ */
-    .lock-section {
-      margin: 0 1.5rem 1rem;
-      border: 1px dashed var(--border);
-      border-radius: 8px;
-      padding: 2rem 1rem;
-      text-align: center;
-      /* display:none禁止のため opacity + pointer-events で切り替え */
-      opacity: 1;
-      pointer-events: auto;
-      transition: opacity 0.3s ease;
-    }
-    .lock-section.hidden {
-      opacity: 0;
-      pointer-events: none;
-      position: absolute;
-    }
-    .lock-section .lock-icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
-    .lock-section p {
-      font-size: 0.75rem;
+    /* VIPプログレスバー */
+    .progress-wrap { margin-top: 0.45rem; }
+    .progress-label {
+      font-size: 0.62rem;
       color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.2rem;
     }
-    .lock-section .threshold {
-      font-family: 'Syne', sans-serif;
-      font-size: 0.85rem;
-      color: var(--amber);
-      margin-top: 0.3rem;
-    }
+    .progress-track { height: 3px; background: var(--bg2); border-radius: 2px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--amber); border-radius: 2px; transition: width 0.4s ease; }
 
     /* セクション見出し */
     .section-title {
@@ -156,6 +151,135 @@
       color: var(--muted);
       letter-spacing: 0.1em;
       padding: 0.8rem 1.5rem 0.4rem;
+    }
+
+    /* 詳細パネルオーバーレイ（opacity + pointer-events） */
+    .detail-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(26,58,92,0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 100;
+      display: flex;
+      align-items: flex-end;
+    }
+    .detail-overlay.open { opacity: 1; pointer-events: auto; }
+    .detail-panel {
+      background: var(--bg);
+      width: 100%;
+      max-height: 82vh;
+      overflow-y: auto;
+      border-radius: 16px 16px 0 0;
+      padding: 0 1.5rem 2rem;
+      transform: translateY(16px);
+      transition: transform 0.3s ease;
+    }
+    .detail-overlay.open .detail-panel { transform: translateY(0); }
+    .detail-handle { text-align: center; padding: 0.7rem 0 0.3rem; }
+    .detail-handle span {
+      display: inline-block;
+      width: 36px; height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+    }
+    .detail-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem 0 0.8rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .detail-customer-name { font-family: 'Shippori Mincho', serif; font-size: 1.1rem; color: var(--blue-dark); }
+    .detail-close-btn {
+      background: var(--bg2);
+      border: none;
+      border-radius: 50%;
+      width: 28px; height: 28px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .detail-section-title {
+      font-family: 'Shippori Mincho', serif;
+      font-size: 0.75rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      margin: 1.1rem 0 0.6rem;
+      padding-bottom: 0.3rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* 来店履歴タイムライン */
+    .timeline { padding-left: 1rem; position: relative; }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 3px; top: 6px; bottom: 6px;
+      width: 1px;
+      background: var(--border);
+    }
+    .tl-item { position: relative; margin-bottom: 0.9rem; padding-left: 0.8rem; }
+    .tl-item::before {
+      content: '';
+      position: absolute;
+      left: -0.55rem; top: 5px;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+    .tl-date { font-family: 'Syne', sans-serif; font-size: 0.65rem; color: var(--muted); }
+    .tl-course { font-size: 0.8rem; color: var(--text); margin-top: 0.1rem; }
+    .tl-sub { font-size: 0.68rem; color: var(--blue); margin-top: 0.05rem; }
+    .tl-amount { font-family: 'Syne', sans-serif; font-size: 0.7rem; color: var(--amber); }
+
+    /* セラピスト相性スコア */
+    .compat-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.55rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .compat-row:last-child { border-bottom: none; }
+    .compat-info { flex: 1; }
+    .compat-name { font-size: 0.8rem; }
+    .compat-comment { font-size: 0.65rem; color: var(--muted); margin-top: 0.1rem; }
+    .compat-score {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--blue);
+      min-width: 2.5rem;
+      text-align: right;
+    }
+
+    /* 誕生日・記念日（詳細パネル内） */
+    .event-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.5rem 0;
+      font-size: 0.8rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .event-row:last-child { border-bottom: none; }
+    .event-icon { font-size: 1rem; }
+    .event-info { flex: 1; }
+    .event-label { font-size: 0.72rem; color: var(--muted); }
+    .event-date { font-family: 'Syne', sans-serif; font-size: 0.82rem; color: var(--text); margin-top: 0.1rem; }
+    .badge-this-month {
+      font-size: 0.6rem;
+      color: #fff;
+      background: var(--amber);
+      padding: 0.1rem 0.4rem;
+      border-radius: 3px;
+      margin-left: 0.3rem;
+      vertical-align: middle;
     }
 
     /* ボトムナビ */
@@ -167,12 +291,7 @@
       justify-content: space-around;
       padding: 0.5rem 0;
     }
-    nav a {
-      color: rgba(255,255,255,0.55);
-      font-size: 0.68rem;
-      text-decoration: none;
-      padding: 0.25rem 0.8rem;
-    }
+    nav a { color: rgba(255,255,255,0.55); font-size: 0.68rem; text-decoration: none; padding: 0.25rem 0.8rem; }
     nav a.active { color: #fff; }
   </style>
 </head>
@@ -180,14 +299,17 @@
 
   <header>
     <h1>顧客台帳</h1>
-    <p>エリア別・累計利用額</p>
+    <p>来店履歴・VIPステータス管理</p>
   </header>
 
-  <!-- エリアタブ（アンロック状態で切り替え） -->
+  <div id="alerts"></div>
   <div class="tabs" id="tabs"></div>
-
-  <!-- 顧客リスト表示エリア -->
   <div id="content"></div>
+
+  <!-- 顧客詳細オーバーレイ（opacity + pointer-events） -->
+  <div class="detail-overlay" id="detail-overlay">
+    <div class="detail-panel" id="detail-panel"></div>
+  </div>
 
   <nav>
     <a href="MENTE_main.html">営業</a>
@@ -196,106 +318,370 @@
     <a href="MENTE_branding.html">ブランド</a>
   </nav>
 
-  <script src="store/gameState.js"></script>
   <script>
-    const { getState, subscribe, AREAS } = window.gameState;
+    // ─── ダミーデータ ───────────────────────────────────
+    const AREAS = [
+      { id: 'shibuya',  name: '渋谷' },
+      { id: 'shinjuku', name: '新宿' },
+      { id: 'roppongi', name: '六本木' },
+    ];
 
-    // ダミー顧客データ
-    const DUMMY_CUSTOMERS = {
-      shibuya: [
-        { name: '田中 誠一', visits: 12, spend: 144000, note: 'VIP・月2回' },
-        { name: '佐藤 健太', visits: 8,  spend: 80000,  note: 'スポーツ後定期' },
-        { name: '鈴木 大輔', visits: 5,  spend: 45000,  note: '接待前利用多' },
-        { name: '山本 拓也', visits: 3,  spend: 24000,  note: '初回から上質希望' },
-      ],
-      shinjuku: [
-        { name: '伊藤 康二', visits: 6,  spend: 78000,  note: '深夜枠常連' },
-        { name: '渡辺 慎吾', visits: 4,  spend: 52000,  note: '出張時利用' },
-      ],
-      roppongi: [
-        { name: '中村 義雄', visits: 9,  spend: 198000, note: 'プレミアム固定' },
-        { name: '小林 龍一', visits: 7,  spend: 147000, note: '外資系・英語対応希望' },
-      ],
-    };
+    const VIP_RANKS = [
+      { label: 'BRONZE',   min: 0,  next: 5,    cls: 'badge-bronze' },
+      { label: 'SILVER',   min: 5,  next: 10,   cls: 'badge-silver' },
+      { label: 'GOLD',     min: 10, next: 20,   cls: 'badge-gold' },
+      { label: 'PLATINUM', min: 20, next: null, cls: 'badge-platinum' },
+    ];
 
-    function fmt(n) {
-      return '¥' + n.toLocaleString('ja-JP');
+    function vipInfo(visits) {
+      for (let i = VIP_RANKS.length - 1; i >= 0; i--) {
+        const r = VIP_RANKS[i];
+        if (visits >= r.min) {
+          const progress = r.next
+            ? Math.min(100, Math.round((visits - r.min) / (r.next - r.min) * 100))
+            : 100;
+          return { ...r, progress };
+        }
+      }
     }
 
+    const CUSTOMERS = [
+      {
+        id: 1, area: 'shibuya',
+        name: '田中 誠一', visits: 12, lastVisit: '2025-07-14', spend: 144000,
+        birthday: '02-14', anniversary: '2025-02-01',
+        therapists: [
+          { name: '澄川 彩',   score: 98, comment: 'リラックス度安定・ご指名継続' },
+          { name: '浅野 真奈', score: 72, comment: '施術丁寧・会話少なめ希望' },
+        ],
+        history: [
+          { date: '2025-07-14', course: 'プレミアム 120分', therapist: '澄川 彩',   amount: 14000 },
+          { date: '2025-06-28', course: 'スタンダード 90分', therapist: '澄川 彩',   amount: 11000 },
+          { date: '2025-06-10', course: 'プレミアム 120分', therapist: '浅野 真奈', amount: 14000 },
+        ],
+      },
+      {
+        id: 2, area: 'shibuya',
+        name: '佐藤 健太', visits: 8, lastVisit: '2025-07-08', spend: 80000,
+        birthday: '11-03', anniversary: '2025-01-15',
+        therapists: [
+          { name: '黒川 南', score: 88, comment: 'スポーツケア得意・毎回満足' },
+        ],
+        history: [
+          { date: '2025-07-08', course: 'スポーツ 60分',     therapist: '黒川 南', amount:  8000 },
+          { date: '2025-06-22', course: 'スポーツ 60分',     therapist: '黒川 南', amount:  8000 },
+          { date: '2025-06-01', course: 'スタンダード 90分', therapist: '黒川 南', amount: 11000 },
+        ],
+      },
+      {
+        id: 3, area: 'shibuya',
+        name: '鈴木 大輔', visits: 5, lastVisit: '2025-07-01', spend: 45000,
+        birthday: '09-20', anniversary: '2025-03-10',
+        therapists: [
+          { name: '澄川 彩',   score: 65, comment: '初回緊張気味・2回目以降改善' },
+          { name: '浅野 真奈', score: 80, comment: '接待前リフレッシュ目的' },
+        ],
+        history: [
+          { date: '2025-07-01', course: 'スタンダード 90分', therapist: '浅野 真奈', amount: 11000 },
+          { date: '2025-06-15', course: 'スタンダード 90分', therapist: '澄川 彩',   amount: 11000 },
+          { date: '2025-05-20', course: 'スタンダード 60分', therapist: '澄川 彩',   amount:  8000 },
+        ],
+      },
+      {
+        id: 4, area: 'shibuya',
+        name: '山本 拓也', visits: 3, lastVisit: '2025-06-20', spend: 24000,
+        birthday: '02-28', anniversary: '2025-05-01',
+        therapists: [
+          { name: '浅野 真奈', score: 90, comment: '上質志向・プレミアム優先希望' },
+        ],
+        history: [
+          { date: '2025-06-20', course: 'プレミアム 120分', therapist: '浅野 真奈', amount: 14000 },
+          { date: '2025-05-30', course: 'プレミアム 120分', therapist: '浅野 真奈', amount: 14000 },
+          { date: '2025-05-01', course: 'スタンダード 90分', therapist: '浅野 真奈', amount: 11000 },
+        ],
+      },
+      {
+        id: 5, area: 'shinjuku',
+        name: '伊藤 康二', visits: 6, lastVisit: '2025-07-10', spend: 78000,
+        birthday: '05-14', anniversary: '2025-02-01',
+        therapists: [
+          { name: '黒川 南', score: 92, comment: '深夜枠安定常連・NG無し' },
+        ],
+        history: [
+          { date: '2025-07-10', course: 'プレミアム 120分', therapist: '黒川 南', amount: 14000 },
+          { date: '2025-06-25', course: 'スタンダード 90分', therapist: '黒川 南', amount: 11000 },
+          { date: '2025-06-05', course: 'プレミアム 120分', therapist: '黒川 南', amount: 14000 },
+        ],
+      },
+      {
+        id: 6, area: 'shinjuku',
+        name: '渡辺 慎吾', visits: 4, lastVisit: '2025-07-05', spend: 52000,
+        birthday: '02-20', anniversary: '2025-03-20',
+        therapists: [
+          { name: '澄川 彩', score: 85, comment: '出張帰り疲労回復目的' },
+        ],
+        history: [
+          { date: '2025-07-05', course: 'スタンダード 90分', therapist: '澄川 彩', amount: 11000 },
+          { date: '2025-06-18', course: 'プレミアム 120分', therapist: '澄川 彩', amount: 14000 },
+          { date: '2025-05-28', course: 'スタンダード 90分', therapist: '澄川 彩', amount: 11000 },
+        ],
+      },
+      {
+        id: 7, area: 'roppongi',
+        name: '中村 義雄', visits: 9, lastVisit: '2025-07-12', spend: 198000,
+        birthday: '12-01', anniversary: '2024-10-05',
+        therapists: [
+          { name: '浅野 真奈', score: 97, comment: 'プレミアム固定・高満足度継続' },
+          { name: '黒川 南',   score: 78, comment: '代替時のみ利用' },
+        ],
+        history: [
+          { date: '2025-07-12', course: 'VIP 150分', therapist: '浅野 真奈', amount: 22000 },
+          { date: '2025-06-30', course: 'VIP 150分', therapist: '浅野 真奈', amount: 22000 },
+          { date: '2025-06-15', course: 'VIP 150分', therapist: '浅野 真奈', amount: 22000 },
+        ],
+      },
+      {
+        id: 8, area: 'roppongi',
+        name: '小林 龍一', visits: 7, lastVisit: '2025-07-08', spend: 147000,
+        birthday: '04-05', anniversary: '2024-12-10',
+        therapists: [
+          { name: '澄川 彩', score: 95, comment: '英語対応可・外資系接待後利用' },
+        ],
+        history: [
+          { date: '2025-07-08', course: 'VIP 150分',         therapist: '澄川 彩', amount: 22000 },
+          { date: '2025-06-20', course: 'プレミアム 120分', therapist: '澄川 彩', amount: 14000 },
+          { date: '2025-06-03', course: 'VIP 150分',         therapist: '澄川 彩', amount: 22000 },
+        ],
+      },
+    ];
+
+    // ─── ユーティリティ ──────────────────────────────────
+    const thisMonth = String(new Date().getMonth() + 1).padStart(2, '0');
+    const thisYear  = new Date().getFullYear();
+
+    function fmt(n) { return '¥' + n.toLocaleString('ja-JP'); }
+
+    function isThisMonth(mmdd) {
+      return mmdd && mmdd.startsWith(thisMonth + '-');
+    }
+
+    // ─── 誕生日・記念日アラートバナー ───────────────────
+    function renderAlerts() {
+      const container = document.getElementById('alerts');
+      container.innerHTML = '';
+      CUSTOMERS.forEach((c, i) => {
+        if (isThisMonth(c.birthday)) {
+          const el = document.createElement('div');
+          el.className = 'alert-item';
+          el.style.animationDelay = (i * 0.04) + 's';
+          el.innerHTML = `<span>🎂</span><span>${c.name} さんの誕生日（${c.birthday.replace('-', '/')}）</span>`;
+          container.appendChild(el);
+        }
+        if (c.anniversary) {
+          const annMonth = c.anniversary.slice(5, 7);
+          const annYear  = parseInt(c.anniversary.slice(0, 4));
+          if (annMonth === thisMonth && annYear < thisYear) {
+            const years = thisYear - annYear;
+            const el = document.createElement('div');
+            el.className = 'alert-item';
+            el.style.animationDelay = (i * 0.04 + 0.02) + 's';
+            el.innerHTML = `<span>🥂</span><span>${c.name} さん 初来店 ${years} 周年（${annMonth}/${c.anniversary.slice(8)}）</span>`;
+            container.appendChild(el);
+          }
+        }
+      });
+    }
+
+    // ─── gameState連動（localStorage直接読み込み・import不要） ──
+    function getUnlockedAreas() {
+      try {
+        const s = JSON.parse(localStorage.getItem('mente_state'));
+        return s && s.unlockedAreas ? s.unlockedAreas : ['shibuya'];
+      } catch (_) { return ['shibuya']; }
+    }
+
+    // ─── エリアタブ ──────────────────────────────────────
     let activeArea = 'shibuya';
 
-    function renderTabs(state) {
-      const tabs = document.getElementById('tabs');
+    function renderTabs() {
+      const tabs     = document.getElementById('tabs');
+      const unlocked = getUnlockedAreas();
       tabs.innerHTML = '';
       AREAS.forEach(area => {
-        const unlocked = state.unlockedAreas.includes(area.id);
+        const isUnlocked = unlocked.includes(area.id);
+        const count = CUSTOMERS.filter(c => c.area === area.id).length;
         const btn = document.createElement('button');
         btn.className = 'tab' +
           (area.id === activeArea ? ' active' : '') +
-          (unlocked ? '' : ' locked');
-        btn.textContent = unlocked ? area.name : `${area.name} 🔒`;
+          (isUnlocked ? '' : ' locked');
+        btn.textContent = isUnlocked ? `${area.name}（${count}）` : `${area.name} 🔒`;
         btn.onclick = () => {
-          if (unlocked) {
-            activeArea = area.id;
-            render(getState());
-          }
+          if (isUnlocked) { activeArea = area.id; renderTabs(); renderList(); }
         };
         tabs.appendChild(btn);
       });
     }
 
-    function renderContent(state) {
+    // ─── 顧客一覧 ────────────────────────────────────────
+    function renderList() {
       const content = document.getElementById('content');
       content.innerHTML = '';
 
-      const currentAreaData = AREAS.find(a => a.id === activeArea);
-      const unlocked = state.unlockedAreas.includes(activeArea);
+      const area      = AREAS.find(a => a.id === activeArea);
+      const customers = CUSTOMERS.filter(c => c.area === activeArea);
 
-      if (!unlocked) {
-        // ロック表示（opacity切り替え）
-        const section = document.createElement('div');
-        section.className = 'lock-section fade-up';
-        section.innerHTML = `
-          <div class="lock-icon">🔒</div>
-          <p>${currentAreaData.name}エリアは未開放です</p>
-          <div class="threshold">累計 ${fmt(currentAreaData.threshold)} で解放</div>
-        `;
-        content.appendChild(section);
-        return;
-      }
-
-      const customers = DUMMY_CUSTOMERS[activeArea] || [];
       const title = document.createElement('p');
       title.className = 'section-title';
-      title.textContent = `${currentAreaData.name} ／ ${customers.length}名`;
+      title.textContent = `${area.name} ／ ${customers.length}名`;
       content.appendChild(title);
 
       const list = document.createElement('div');
       list.className = 'list';
+
       customers.forEach((c, i) => {
+        const vip = vipInfo(c.visits);
+        const nextRank = VIP_RANKS[VIP_RANKS.findIndex(r => r.label === vip.label) + 1];
+        const bdMark = isThisMonth(c.birthday) ? ' 🎂' : '';
+
+        const progressHtml = vip.next
+          ? `<div class="progress-wrap">
+               <div class="progress-label">
+                 <span>${vip.label} → ${nextRank.label}</span>
+                 <span>${c.visits} / ${vip.next}</span>
+               </div>
+               <div class="progress-track">
+                 <div class="progress-fill" style="width:${vip.progress}%"></div>
+               </div>
+             </div>`
+          : `<div style="font-size:0.62rem;color:var(--amber);margin-top:0.35rem">最高ランク達成</div>`;
+
         const row = document.createElement('div');
         row.className = 'customer-row fade-up';
-        row.style.animationDelay = (i * 0.05) + 's';
+        row.style.animationDelay = (i * 0.06) + 's';
         row.innerHTML = `
           <div class="customer-avatar">👤</div>
           <div class="customer-info">
-            <div class="customer-name">${c.name}</div>
-            <div class="customer-meta">${c.visits}回来店 ／ ${c.note}</div>
+            <div class="customer-name-row">
+              <span class="customer-name">${c.name}${bdMark}</span>
+              <span class="vip-badge ${vip.cls}">${vip.label}</span>
+            </div>
+            <div class="customer-meta">
+              <span>${c.visits}回来店</span>
+              <span>最終 ${c.lastVisit}</span>
+            </div>
+            ${progressHtml}
           </div>
-          <div class="customer-spend">${fmt(c.spend)}</div>
+          <div class="customer-right">
+            <div class="customer-spend">${fmt(c.spend)}</div>
+            <div class="customer-label">累計</div>
+          </div>
         `;
+        row.addEventListener('click', () => openDetail(c));
         list.appendChild(row);
       });
+
       content.appendChild(list);
     }
 
-    function render(state) {
-      renderTabs(state);
-      renderContent(state);
+    // ─── 顧客詳細パネル ──────────────────────────────────
+    function openDetail(c) {
+      const overlay = document.getElementById('detail-overlay');
+      const panel   = document.getElementById('detail-panel');
+      const vip     = vipInfo(c.visits);
+      const nextRank = VIP_RANKS[VIP_RANKS.findIndex(r => r.label === vip.label) + 1];
+
+      const bdThisMonth  = isThisMonth(c.birthday) ? '<span class="badge-this-month">今月</span>' : '';
+      const annMonth     = c.anniversary ? c.anniversary.slice(5, 7) : null;
+      const annThisMon   = annMonth === thisMonth ? '<span class="badge-this-month">今月</span>' : '';
+      const annYears     = c.anniversary ? thisYear - parseInt(c.anniversary.slice(0, 4)) : 0;
+
+      const progressHtml = vip.next
+        ? `<div class="progress-wrap" style="margin-top:0.5rem">
+             <div class="progress-label">
+               <span>${vip.label} → ${nextRank.label}</span>
+               <span>${c.visits} / ${vip.next}回（あと${vip.next - c.visits}回）</span>
+             </div>
+             <div class="progress-track">
+               <div class="progress-fill" style="width:${vip.progress}%"></div>
+             </div>
+           </div>`
+        : `<div style="font-size:0.72rem;color:var(--amber);margin-top:0.5rem">最高ランク達成</div>`;
+
+      const historyHtml = c.history.map(h => `
+        <div class="tl-item">
+          <div class="tl-date">${h.date}</div>
+          <div class="tl-course">${h.course}</div>
+          <div class="tl-sub">担当：${h.therapist}　<span class="tl-amount">${fmt(h.amount)}</span></div>
+        </div>
+      `).join('');
+
+      const therapistHtml = c.therapists.map(t => `
+        <div class="compat-row">
+          <div class="compat-info">
+            <div class="compat-name">${t.name}</div>
+            <div class="compat-comment">${t.comment}</div>
+          </div>
+          <div class="compat-score">${t.score}</div>
+        </div>
+      `).join('');
+
+      const anniversaryHtml = c.anniversary ? `
+        <div class="event-row">
+          <span class="event-icon">🥂</span>
+          <div class="event-info">
+            <div class="event-label">初来店記念日${annYears > 0 ? '（' + annYears + '周年）' : ''}</div>
+            <div class="event-date">${c.anniversary}${annThisMon}</div>
+          </div>
+        </div>` : '';
+
+      panel.innerHTML = `
+        <div class="detail-handle"><span></span></div>
+        <div class="detail-header">
+          <span class="detail-customer-name">${c.name}</span>
+          <button class="detail-close-btn" onclick="closeDetail()">✕</button>
+        </div>
+
+        <p class="detail-section-title">VIP ステータス</p>
+        <div style="display:flex;align-items:center;gap:0.6rem">
+          <span class="vip-badge ${vip.cls}" style="font-size:0.7rem;padding:0.15rem 0.55rem">${vip.label}</span>
+          <span style="font-family:'Syne',sans-serif;font-size:0.82rem;color:var(--blue-dark)">${c.visits}回</span>
+          <span style="font-family:'Syne',sans-serif;font-size:0.82rem;color:var(--amber)">${fmt(c.spend)}</span>
+        </div>
+        ${progressHtml}
+
+        <p class="detail-section-title">誕生日・記念日</p>
+        <div class="event-row">
+          <span class="event-icon">🎂</span>
+          <div class="event-info">
+            <div class="event-label">誕生日</div>
+            <div class="event-date">${c.birthday.replace('-', '/')}${bdThisMonth}</div>
+          </div>
+        </div>
+        ${anniversaryHtml}
+
+        <p class="detail-section-title">担当セラピスト相性スコア</p>
+        ${therapistHtml}
+
+        <p class="detail-section-title">来店履歴</p>
+        <div class="timeline">${historyHtml}</div>
+      `;
+
+      overlay.classList.add('open');
     }
 
-    subscribe(render);
-    render(getState());
+    function closeDetail() {
+      document.getElementById('detail-overlay').classList.remove('open');
+    }
+
+    // 背景タップで閉じる
+    document.getElementById('detail-overlay').addEventListener('click', function(e) {
+      if (e.target === this) closeDetail();
+    });
+
+    // ─── 初期描画 ────────────────────────────────────────
+    renderAlerts();
+    renderTabs();
+    renderList();
   </script>
 </body>
 </html>
