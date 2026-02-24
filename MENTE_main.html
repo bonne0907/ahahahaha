@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MENTE - メイン営業</title>
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600&family=Syne:wght@400;700&family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:        #fafaf8;
+      --bg2:       #f3f2ee;
+      --blue:      #4a7aaa;
+      --blue-dark: #1a3a5c;
+      --amber:     #b07830;
+      --text:      #2c2c2c;
+      --muted:     #888;
+      --border:    #e0deda;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 64px;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.3s ease forwards; opacity: 0; }
+
+    /* ヘッダー */
+    header {
+      background: var(--blue-dark);
+      color: #fff;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 {
+      font-family: 'Shippori Mincho', serif;
+      font-size: 1.4rem;
+      letter-spacing: 0.12em;
+    }
+    #week-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.8rem;
+      opacity: 0.7;
+    }
+
+    /* 統計バー */
+    .stats {
+      background: var(--bg2);
+      padding: 0.9rem 1.5rem;
+      display: flex;
+      gap: 2rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .stat label {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      margin-bottom: 0.2rem;
+    }
+    .stat .value {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--blue-dark);
+    }
+
+    /* セクション見出し */
+    .section-title {
+      font-family: 'Shippori Mincho', serif;
+      font-size: 0.8rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      padding: 1.2rem 1.5rem 0.6rem;
+    }
+
+    /* エリアグリッド */
+    .areas {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 0.8rem;
+      padding: 0 1.5rem 1.5rem;
+    }
+    .area-card {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .area-card.unlocked { border-color: var(--blue); }
+    .area-name {
+      font-family: 'Shippori Mincho', serif;
+      font-size: 1.05rem;
+      color: var(--blue-dark);
+    }
+    .area-status {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 0.3rem;
+    }
+    /* ロックオーバーレイ（display:none禁止） */
+    .lock-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(250,250,248,0.88);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      opacity: 1;
+      pointer-events: auto;
+      transition: opacity 0.3s ease;
+    }
+    .area-card.unlocked .lock-overlay {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .lock-icon { font-size: 1.1rem; }
+    .lock-threshold {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.75rem;
+      color: var(--amber);
+    }
+
+    /* デバッグパネル */
+    .debug {
+      margin: 0 1.5rem 1rem;
+      padding: 0.9rem 1rem;
+      background: var(--bg2);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+    .debug p {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+    }
+    .debug-btns { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .btn {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 0.72rem;
+      padding: 0.35rem 0.75rem;
+      border: 1px solid var(--blue);
+      background: transparent;
+      color: var(--blue);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .btn:hover { background: var(--blue); color: #fff; }
+    .btn.danger { border-color: #b00; color: #b00; }
+    .btn.danger:hover { background: #b00; color: #fff; }
+
+    /* ボトムナビ */
+    nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--blue-dark);
+      display: flex;
+      justify-content: space-around;
+      padding: 0.5rem 0;
+    }
+    nav a {
+      color: rgba(255,255,255,0.55);
+      font-size: 0.68rem;
+      text-decoration: none;
+      padding: 0.25rem 0.8rem;
+      letter-spacing: 0.04em;
+    }
+    nav a.active { color: #fff; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>MENTE</h1>
+    <span id="week-label"></span>
+  </header>
+
+  <div class="stats">
+    <div class="stat">
+      <label>週次売上</label>
+      <div class="value" id="weekly-revenue">¥0</div>
+    </div>
+    <div class="stat">
+      <label>累計売上</label>
+      <div class="value" id="total-revenue">¥0</div>
+    </div>
+  </div>
+
+  <p class="section-title">営業エリア</p>
+  <div class="areas" id="areas-grid"></div>
+
+  <!-- 動作確認用（初期値変更でUIが切り替わることを確認） -->
+  <div class="debug fade-up" style="animation-delay:0.15s">
+    <p>▼ 動作確認：売上を加算してエリアアンロックを確認</p>
+    <div class="debug-btns">
+      <button class="btn" onclick="window.gameState.updateRevenue(200000)">+20万</button>
+      <button class="btn" onclick="window.gameState.updateRevenue(500000)">+50万</button>
+      <button class="btn" onclick="window.gameState.updateRevenue(1000000)">+100万</button>
+      <button class="btn danger" onclick="window.gameState.resetState()">リセット</button>
+    </div>
+  </div>
+
+  <nav>
+    <a href="MENTE_main.html" class="active">営業</a>
+    <a href="MENTE_therapist.html">セラピスト</a>
+    <a href="MENTE_customers.html">顧客</a>
+    <a href="MENTE_branding.html">ブランド</a>
+  </nav>
+
+  <script src="store/gameState.js"></script>
+  <script>
+    const { getState, subscribe, AREAS } = window.gameState;
+
+    function fmt(n) {
+      return '¥' + n.toLocaleString('ja-JP');
+    }
+
+    function renderAreas(state) {
+      const grid = document.getElementById('areas-grid');
+      grid.innerHTML = '';
+      AREAS.forEach((area, i) => {
+        const unlocked = state.unlockedAreas.includes(area.id);
+        const card = document.createElement('div');
+        card.className = 'area-card fade-up ' + (unlocked ? 'unlocked' : '');
+        card.style.animationDelay = (i * 0.06) + 's';
+        card.innerHTML = `
+          <div class="area-name">${area.name}</div>
+          <div class="area-status">${unlocked ? '営業中' : '未開放'}</div>
+          <div class="lock-overlay">
+            <div class="lock-icon">🔒</div>
+            <div class="lock-threshold">${fmt(area.threshold)}〜</div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function render(state) {
+      document.getElementById('week-label').textContent = 'Week ' + state.week;
+      document.getElementById('weekly-revenue').textContent = fmt(state.weeklyRevenue);
+      document.getElementById('total-revenue').textContent = fmt(state.totalRevenue);
+      renderAreas(state);
+    }
+
+    subscribe(render);
+    render(getState());
+  </script>
+</body>
+</html>
