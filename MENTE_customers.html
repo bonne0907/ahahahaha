@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MENTE — 顧客台帳</title>
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600&family=Syne:wght@400;600;700&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        /* ====== トークン ====== */
+        :root {
+            --color-bg:         #fafaf8;
+            --color-surface:    #f3f2ee;
+            --color-ink:        #1a1917;
+            --color-ink-light:  #6b6960;
+            --color-blue:       #4a7aaa;
+            --color-blue-dark:  #1a3a5c;
+            --color-amber:      #b07830;
+            --color-green:      #2a6a4a;
+            --color-red:        #9a2a2a;
+            --color-border:     rgba(26,25,23,0.1);
+
+            --font-heading:     'Shippori Mincho', serif;
+            --font-numeric:     'Syne', sans-serif;
+            --font-body:        'Noto Sans JP', sans-serif;
+
+            --space-xs:  4px;
+            --space-sm:  8px;
+            --space-md:  16px;
+            --space-lg:  24px;
+            --space-xl:  40px;
+
+            --radius-sm: 4px;
+            --radius-md: 8px;
+            --radius-lg: 16px;
+
+            --shadow-sm: 0 1px 4px rgba(0,0,0,0.06);
+            --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--color-bg);
+            color: var(--color-ink);
+            min-height: 100vh;
+        }
+
+        /* ====== アニメーション ====== */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .fade-up { animation: fadeUp 0.3s ease forwards; }
+
+        /* ====== ナビゲーション ====== */
+        .nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 52px;
+            background: var(--color-bg);
+            border-bottom: 1px solid var(--color-border);
+            display: flex;
+            align-items: center;
+            padding: 0 var(--space-lg);
+            gap: var(--space-xl);
+            z-index: 100;
+        }
+        .nav-logo {
+            font-family: var(--font-heading);
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            color: var(--color-ink);
+            margin-right: var(--space-md);
+        }
+        .nav-tabs { display: flex; gap: var(--space-xs); }
+        .nav-tab {
+            font-size: 13px;
+            font-weight: 500;
+            padding: 6px 14px;
+            border-radius: var(--radius-sm);
+            color: var(--color-ink-light);
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+        .nav-tab:hover { color: var(--color-ink); background: var(--color-surface); }
+        .nav-tab.active { color: var(--color-blue); background: rgba(74,122,170,0.1); }
+
+        /* ====== レイアウト ====== */
+        .layout {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            height: 100vh;
+            padding-top: 52px;
+        }
+
+        /* ====== 顧客リスト（左） ====== */
+        .sidebar {
+            border-right: 1px solid var(--color-border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .sidebar-header {
+            padding: var(--space-md) var(--space-lg);
+            border-bottom: 1px solid var(--color-border);
+        }
+        .sidebar-title {
+            font-family: var(--font-heading);
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: var(--space-sm);
+        }
+        .search-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md);
+            background: var(--color-bg);
+            font-family: var(--font-body);
+            font-size: 13px;
+            color: var(--color-ink);
+            outline: none;
+        }
+        .search-input:focus { border-color: var(--color-blue); }
+        .search-input::placeholder { color: var(--color-ink-light); }
+
+        .filter-row { display: flex; gap: var(--space-xs); margin-top: var(--space-sm); }
+        .filter-chip {
+            font-size: 11px;
+            font-weight: 500;
+            padding: 3px 10px;
+            border-radius: 20px;
+            border: 1px solid var(--color-border);
+            background: transparent;
+            color: var(--color-ink-light);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .filter-chip.active { background: var(--color-blue); border-color: var(--color-blue); color: #fff; }
+
+        .customer-list { overflow-y: auto; flex: 1; padding: var(--space-sm); }
+
+        .customer-card {
+            padding: 12px var(--space-md);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: background 0.15s ease;
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+        }
+        .customer-card:hover { background: var(--color-surface); }
+        .customer-card.selected { background: rgba(74,122,170,0.08); }
+
+        .customer-avatar {
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            display: flex; align-items: center; justify-content: center;
+            font-family: var(--font-heading);
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .customer-info { flex: 1; min-width: 0; }
+        .customer-name {
+            font-family: var(--font-heading);
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+        .customer-meta { font-size: 12px; color: var(--color-ink-light); margin-top: 2px; }
+
+        /* VIPランクバッジ */
+        .rank-badge {
+            font-family: var(--font-numeric);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: var(--radius-sm);
+            letter-spacing: 0.05em;
+        }
+        .rank-bronze   { background: rgba(176,120,48,0.12); color: #8a5e20; }
+        .rank-silver   { background: rgba(107,105,96,0.12); color: #5a5850; }
+        .rank-gold     { background: rgba(176,120,48,0.2);  color: var(--color-amber); }
+        .rank-platinum { background: rgba(74,122,170,0.15); color: var(--color-blue-dark); }
+
+        /* アラートドット */
+        .alert-dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: var(--color-amber);
+            flex-shrink: 0;
+        }
+
+        /* ====== 詳細パネル（右） ====== */
+        .detail { overflow-y: auto; padding: var(--space-xl); }
+
+        .detail-header {
+            display: flex;
+            align-items: flex-start;
+            gap: var(--space-lg);
+            margin-bottom: var(--space-xl);
+        }
+        .detail-avatar {
+            width: 64px; height: 64px;
+            border-radius: 50%;
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            display: flex; align-items: center; justify-content: center;
+            font-family: var(--font-heading);
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+        .detail-name {
+            font-family: var(--font-heading);
+            font-size: 22px;
+            font-weight: 600;
+            line-height: 1.2;
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+        .detail-sub { font-size: 13px; color: var(--color-ink-light); margin-top: var(--space-xs); }
+        .stat-row { display: flex; gap: var(--space-xl); margin-top: var(--space-md); }
+        .stat-item label { font-size: 11px; color: var(--color-ink-light); display: block; }
+        .stat-item .val {
+            font-family: var(--font-numeric);
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--color-ink);
+        }
+        .stat-item .unit { font-size: 12px; color: var(--color-ink-light); margin-left: 2px; }
+
+        /* セクション */
+        .section { margin-bottom: var(--space-xl); }
+        .section-title {
+            font-family: var(--font-heading);
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--color-ink-light);
+            letter-spacing: 0.08em;
+            margin-bottom: var(--space-md);
+            padding-bottom: var(--space-xs);
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        /* VIP進捗バー */
+        .vip-progress {
+            background: var(--color-surface);
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            box-shadow: var(--shadow-sm);
+        }
+        .vip-label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--space-md);
+        }
+        .vip-current { font-family: var(--font-heading); font-size: 14px; font-weight: 600; }
+        .vip-next { font-size: 12px; color: var(--color-ink-light); }
+        .progress-track { height: 6px; background: var(--color-border); border-radius: 3px; overflow: hidden; }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--color-blue), var(--color-blue-dark));
+            border-radius: 3px;
+            transition: width 0.6s ease;
+        }
+        .progress-steps {
+            display: flex;
+            justify-content: space-between;
+            margin-top: var(--space-sm);
+            font-family: var(--font-numeric);
+            font-size: 11px;
+            color: var(--color-ink-light);
+        }
+
+        /* アラートカード */
+        .alert-card {
+            background: rgba(176,120,48,0.08);
+            border: 1px solid rgba(176,120,48,0.25);
+            border-radius: var(--radius-md);
+            padding: var(--space-md) var(--space-lg);
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+            margin-bottom: var(--space-md);
+        }
+        .alert-icon { font-size: 18px; flex-shrink: 0; }
+        .alert-text { font-size: 13px; line-height: 1.5; }
+        .alert-text strong { color: var(--color-amber); font-weight: 600; }
+        .alert-action {
+            margin-left: auto;
+            font-family: var(--font-body);
+            font-size: 12px;
+            font-weight: 500;
+            padding: 5px 12px;
+            background: var(--color-amber);
+            color: #fff;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        /* 相性スコア */
+        .compat-list { display: flex; flex-direction: column; gap: var(--space-sm); }
+        .compat-row {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+            padding: 10px var(--space-md);
+            background: var(--color-surface);
+            border-radius: var(--radius-md);
+        }
+        .compat-name { font-family: var(--font-heading); font-size: 13px; font-weight: 600; width: 80px; flex-shrink: 0; }
+        .compat-bar-track { flex: 1; height: 4px; background: var(--color-border); border-radius: 2px; overflow: hidden; }
+        .compat-bar-fill { height: 100%; border-radius: 2px; }
+        .compat-fill-high { background: var(--color-green); }
+        .compat-fill-mid  { background: var(--color-blue); }
+        .compat-fill-low  { background: var(--color-ink-light); }
+        .compat-score { font-family: var(--font-numeric); font-size: 13px; font-weight: 600; width: 32px; text-align: right; flex-shrink: 0; }
+        .compat-tag { font-size: 11px; width: 52px; flex-shrink: 0; text-align: right; }
+        .tag-high { color: var(--color-green); }
+        .tag-mid  { color: var(--color-blue); }
+        .tag-low  { color: var(--color-ink-light); }
+
+        /* 来店タイムライン */
+        .timeline { position: relative; padding-left: var(--space-xl); }
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 9px; top: 8px; bottom: 8px;
+            width: 1px;
+            background: var(--color-border);
+        }
+        .timeline-item { position: relative; margin-bottom: var(--space-lg); }
+        .timeline-dot {
+            position: absolute;
+            left: calc(-1 * var(--space-xl) + 5px);
+            top: 4px;
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: var(--color-blue);
+            border: 2px solid var(--color-bg);
+        }
+        .timeline-date { font-family: var(--font-numeric); font-size: 11px; color: var(--color-ink-light); margin-bottom: 4px; }
+        .timeline-card { background: var(--color-surface); border-radius: var(--radius-md); padding: var(--space-md); box-shadow: var(--shadow-sm); }
+        .timeline-menu { font-family: var(--font-heading); font-size: 14px; font-weight: 600; }
+        .timeline-detail { font-size: 12px; color: var(--color-ink-light); margin-top: 4px; }
+        .timeline-meta { display: flex; gap: var(--space-sm); margin-top: var(--space-sm); flex-wrap: wrap; }
+        .timeline-chip {
+            font-family: var(--font-numeric);
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            background: var(--color-bg);
+            border: 1px solid var(--color-border);
+            color: var(--color-ink-light);
+        }
+        .timeline-chip.tip { color: var(--color-green); border-color: rgba(42,106,74,0.3); background: rgba(42,106,74,0.06); }
+        .timeline-chip.rating { color: var(--color-blue); border-color: rgba(74,122,170,0.3); background: rgba(74,122,170,0.06); }
+
+        /* ====== オーバーレイ ====== */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(26,25,23,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 200;
+        }
+        .overlay.is-active { opacity: 1; pointer-events: auto; }
+
+        .alert-modal {
+            background: var(--color-bg);
+            border-radius: var(--radius-lg);
+            padding: var(--space-xl);
+            width: 360px;
+            box-shadow: var(--shadow-md);
+            animation: fadeUp 0.3s ease forwards;
+        }
+        .alert-modal-title { font-family: var(--font-heading); font-size: 18px; font-weight: 600; margin-bottom: var(--space-sm); }
+        .alert-modal-body { font-size: 13px; color: var(--color-ink-light); line-height: 1.7; margin-bottom: var(--space-lg); }
+        .modal-actions { display: flex; gap: var(--space-sm); }
+        .btn { flex: 1; padding: 10px; border-radius: var(--radius-md); border: none; font-family: var(--font-body); font-size: 13px; font-weight: 500; cursor: pointer; }
+        .btn-primary   { background: var(--color-blue); color: #fff; }
+        .btn-secondary { background: var(--color-surface); color: var(--color-ink); }
+    </style>
+</head>
+<body>
+
+<!-- ナビゲーション -->
+<nav class="nav">
+    <span class="nav-logo">MENTE</span>
+    <div class="nav-tabs">
+        <a href="MENTE_main.html"      class="nav-tab">営業</a>
+        <a href="MENTE_therapist.html" class="nav-tab">スタッフ</a>
+        <a href="MENTE_branding.html"  class="nav-tab">内装</a>
+        <a href="MENTE_customers.html" class="nav-tab active">顧客台帳</a>
+    </div>
+</nav>
+
+<div class="layout">
+    <!-- 顧客リスト -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-title">顧客台帳</div>
+            <input class="search-input" type="text" placeholder="名前で検索" id="searchInput">
+            <div class="filter-row">
+                <button class="filter-chip active" onclick="filterBy(this,'all')">すべて</button>
+                <button class="filter-chip"        onclick="filterBy(this,'alert')">アラート</button>
+                <button class="filter-chip"        onclick="filterBy(this,'vip')">VIP</button>
+            </div>
+        </div>
+        <div class="customer-list" id="customerList"></div>
+    </aside>
+
+    <!-- 詳細パネル -->
+    <main class="detail" id="detailPanel"></main>
+</div>
+
+<!-- アラートオーバーレイ -->
+<div class="overlay" id="alertOverlay">
+    <div class="alert-modal">
+        <div class="alert-modal-title" id="alertTitle"></div>
+        <div class="alert-modal-body"  id="alertBody"></div>
+        <div class="modal-actions">
+            <button class="btn btn-primary"   onclick="closeOverlay()">メッセージ送信</button>
+            <button class="btn btn-secondary" onclick="closeOverlay()">後で</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/* ====== ダミーデータ ====== */
+const customers = [
+    {
+        id: 1, name: '田中 誠一', initial: '田',
+        rank: 'platinum', rankLabel: 'PLATINUM',
+        visits: 38, lastVisit: '2026-02-20', totalSpend: 284000,
+        nextRankVisits: null, progress: 100,
+        birthday: '02-26', anniversary: null,
+        favoriteMenu: 'プレミアムフルボディ 90分',
+        alerts: [{ type: 'birthday', text: '誕生日まであと2日（2月26日）' }],
+        therapistCompat: [
+            { name: '橘 彩香',  score: 95, level: 'high' },
+            { name: '星野 理沙', score: 82, level: 'high' },
+            { name: '宮本 葵',  score: 71, level: 'mid'  },
+            { name: '藤井 柚子', score: 55, level: 'mid'  },
+            { name: '中村 真由', score: 38, level: 'low'  },
+        ],
+        history: [
+            { date: '2026-02-20', menu: 'プレミアムフルボディ 90分', therapist: '橘 彩香',  price: 12000, tip: 3000, rating: 5 },
+            { date: '2026-02-06', menu: 'フルボディ 60分',           therapist: '橘 彩香',  price:  8800, tip: 2000, rating: 5 },
+            { date: '2026-01-23', menu: 'プレミアムフルボディ 90分', therapist: '星野 理沙', price: 12000, tip: 1500, rating: 4 },
+            { date: '2026-01-09', menu: 'フルボディ 60分',           therapist: '橘 彩香',  price:  8800, tip: 2000, rating: 5 },
+        ],
+    },
+    {
+        id: 2, name: '山本 大輔', initial: '山',
+        rank: 'gold', rankLabel: 'GOLD',
+        visits: 26, lastVisit: '2026-02-22', totalSpend: 212000,
+        nextRankVisits: 30, progress: 87,
+        birthday: '02-25', anniversary: null,
+        favoriteMenu: 'プレミアムフルボディ 90分',
+        alerts: [{ type: 'birthday', text: '明日が誕生日（2月25日）' }],
+        therapistCompat: [
+            { name: '藤井 柚子', score: 93, level: 'high' },
+            { name: '橘 彩香',  score: 80, level: 'high' },
+            { name: '星野 理沙', score: 68, level: 'mid'  },
+            { name: '宮本 葵',  score: 55, level: 'mid'  },
+            { name: '中村 真由', score: 40, level: 'low'  },
+        ],
+        history: [
+            { date: '2026-02-22', menu: 'プレミアムフルボディ 90分', therapist: '藤井 柚子', price: 12000, tip: 2500, rating: 5 },
+            { date: '2026-02-08', menu: 'プレミアムフルボディ 90分', therapist: '藤井 柚子', price: 12000, tip: 2500, rating: 5 },
+            { date: '2026-01-25', menu: 'フルボディ 60分',           therapist: '橘 彩香',  price:  8800, tip: 1000, rating: 4 },
+        ],
+    },
+    {
+        id: 3, name: '鈴木 健太', initial: '鈴',
+        rank: 'gold', rankLabel: 'GOLD',
+        visits: 21, lastVisit: '2026-02-18', totalSpend: 148000,
+        nextRankVisits: 30, progress: 70,
+        birthday: '05-15', anniversary: null,
+        favoriteMenu: 'フルボディ 60分',
+        alerts: [],
+        therapistCompat: [
+            { name: '星野 理沙', score: 91, level: 'high' },
+            { name: '橘 彩香',  score: 74, level: 'mid'  },
+            { name: '藤井 柚子', score: 66, level: 'mid'  },
+            { name: '宮本 葵',  score: 48, level: 'low'  },
+            { name: '中村 真由', score: 32, level: 'low'  },
+        ],
+        history: [
+            { date: '2026-02-18', menu: 'フルボディ 60分',   therapist: '星野 理沙', price:  8800, tip: 1000, rating: 5 },
+            { date: '2026-02-04', menu: 'アロマボディ 90分', therapist: '星野 理沙', price: 11000, tip: 1500, rating: 4 },
+            { date: '2026-01-21', menu: 'フルボディ 60分',   therapist: '橘 彩香',  price:  8800, tip:  500, rating: 4 },
+        ],
+    },
+    {
+        id: 4, name: '伊藤 隆', initial: '伊',
+        rank: 'silver', rankLabel: 'SILVER',
+        visits: 14, lastVisit: '2026-02-05', totalSpend: 102000,
+        nextRankVisits: 20, progress: 70,
+        birthday: null, anniversary: null,
+        favoriteMenu: 'アロマボディ 90分',
+        alerts: [],
+        therapistCompat: [
+            { name: '星野 理沙', score: 87, level: 'high' },
+            { name: '中村 真由', score: 73, level: 'mid'  },
+            { name: '橘 彩香',  score: 65, level: 'mid'  },
+            { name: '藤井 柚子', score: 50, level: 'low'  },
+            { name: '宮本 葵',  score: 42, level: 'low'  },
+        ],
+        history: [
+            { date: '2026-02-05', menu: 'アロマボディ 90分', therapist: '星野 理沙', price: 11000, tip: 1000, rating: 4 },
+            { date: '2026-01-22', menu: 'アロマボディ 90分', therapist: '星野 理沙', price: 11000, tip: 1500, rating: 5 },
+            { date: '2026-01-08', menu: 'フルボディ 60分',   therapist: '橘 彩香',  price:  8800, tip:  500, rating: 4 },
+        ],
+    },
+    {
+        id: 5, name: '中村 哲也', initial: '中',
+        rank: 'silver', rankLabel: 'SILVER',
+        visits: 12, lastVisit: '2026-02-10', totalSpend: 87000,
+        nextRankVisits: 20, progress: 60,
+        birthday: null, anniversary: '02-28',
+        favoriteMenu: 'アロマボディ 90分',
+        alerts: [{ type: 'anniversary', text: '記念日まであと4日（2月28日）' }],
+        therapistCompat: [
+            { name: '宮本 葵',  score: 88, level: 'high' },
+            { name: '藤井 柚子', score: 79, level: 'mid'  },
+            { name: '橘 彩香',  score: 62, level: 'mid'  },
+            { name: '星野 理沙', score: 45, level: 'low'  },
+            { name: '中村 真由', score: 41, level: 'low'  },
+        ],
+        history: [
+            { date: '2026-02-10', menu: 'アロマボディ 90分', therapist: '宮本 葵',  price: 11000, tip: 2000, rating: 5 },
+            { date: '2026-01-27', menu: 'フルボディ 60分',   therapist: '宮本 葵',  price:  8800, tip: 1000, rating: 4 },
+            { date: '2026-01-14', menu: 'アロマボディ 90分', therapist: '藤井 柚子', price: 11000, tip:    0, rating: 3 },
+        ],
+    },
+    {
+        id: 6, name: '渡辺 浩二', initial: '渡',
+        rank: 'bronze', rankLabel: 'BRONZE',
+        visits: 5, lastVisit: '2026-02-14', totalSpend: 38000,
+        nextRankVisits: 10, progress: 50,
+        birthday: null, anniversary: null,
+        favoriteMenu: 'フルボディ 60分',
+        alerts: [],
+        therapistCompat: [
+            { name: '中村 真由', score: 85, level: 'high' },
+            { name: '藤井 柚子', score: 70, level: 'mid'  },
+            { name: '宮本 葵',  score: 61, level: 'mid'  },
+            { name: '橘 彩香',  score: 44, level: 'low'  },
+            { name: '星野 理沙', score: 30, level: 'low'  },
+        ],
+        history: [
+            { date: '2026-02-14', menu: 'フルボディ 60分', therapist: '中村 真由', price: 8800, tip: 500, rating: 4 },
+            { date: '2026-01-31', menu: 'フルボディ 60分', therapist: '藤井 柚子', price: 8800, tip:   0, rating: 3 },
+        ],
+    },
+];
+
+let selectedId = customers[0].id;
+let currentFilter = 'all';
+
+/* ====== 日付フォーマット ====== */
+function fmt(str) {
+    const [y, m, d] = str.split('-');
+    return `${y}/${m}/${d}`;
+}
+
+/* ====== リスト描画 ====== */
+function renderList() {
+    const query  = document.getElementById('searchInput').value.toLowerCase();
+    const filter = currentFilter;
+
+    const filtered = customers.filter(c => {
+        if (query && !c.name.toLowerCase().includes(query)) return false;
+        if (filter === 'alert') return c.alerts.length > 0;
+        if (filter === 'vip')   return c.rank === 'platinum' || c.rank === 'gold';
+        return true;
+    });
+
+    document.getElementById('customerList').innerHTML = filtered.map((c, i) => `
+        <div class="customer-card ${c.id === selectedId ? 'selected' : ''} fade-up"
+             style="animation-delay:${i * 0.04}s"
+             onclick="selectCustomer(${c.id})">
+            <div class="customer-avatar">${c.initial}</div>
+            <div class="customer-info">
+                <div class="customer-name">
+                    ${c.name}
+                    <span class="rank-badge rank-${c.rank}">${c.rankLabel}</span>
+                    ${c.alerts.length ? '<div class="alert-dot"></div>' : ''}
+                </div>
+                <div class="customer-meta">${c.visits}回来店 &nbsp;|&nbsp; 最終: ${fmt(c.lastVisit)}</div>
+            </div>
+        </div>
+    `).join('');
+}
+
+/* ====== 詳細描画 ====== */
+function renderDetail(id) {
+    const c = customers.find(x => x.id === id);
+    if (!c) return;
+
+    const vipNext = c.rank === 'platinum'
+        ? '最高ランク達成'
+        : `次のランクまで あと ${c.nextRankVisits - c.visits}回`;
+
+    const alertsHtml = c.alerts.map(a => `
+        <div class="alert-card">
+            <div class="alert-icon">${a.type === 'birthday' ? '🎂' : '🎊'}</div>
+            <div class="alert-text">
+                <strong>${a.type === 'birthday' ? '誕生日アラート' : '記念日アラート'}</strong><br>
+                ${a.text}
+            </div>
+            <button class="alert-action" onclick="openAlert(${c.id},'${a.type}')">対応する</button>
+        </div>
+    `).join('');
+
+    const compatHtml = c.therapistCompat.map(t => `
+        <div class="compat-row">
+            <div class="compat-name">${t.name}</div>
+            <div class="compat-bar-track">
+                <div class="compat-bar-fill compat-fill-${t.level}" style="width:${t.score}%"></div>
+            </div>
+            <div class="compat-score">${t.score}</div>
+            <div class="compat-tag tag-${t.level}">
+                ${t.level === 'high' ? '◎ 相性良' : t.level === 'mid' ? '○ 普通' : '△ 注意'}
+            </div>
+        </div>
+    `).join('');
+
+    const historyHtml = c.history.map(h => `
+        <div class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-date">${fmt(h.date)}</div>
+            <div class="timeline-card">
+                <div class="timeline-menu">${h.menu}</div>
+                <div class="timeline-detail">担当：${h.therapist}</div>
+                <div class="timeline-meta">
+                    <span class="timeline-chip">¥${h.price.toLocaleString()}</span>
+                    ${h.tip > 0 ? `<span class="timeline-chip tip">チップ +¥${h.tip.toLocaleString()}</span>` : ''}
+                    <span class="timeline-chip rating">${'★'.repeat(h.rating)}${'☆'.repeat(5 - h.rating)}</span>
+                </div>
+            </div>
+        </div>
+    `).join('');
+
+    document.getElementById('detailPanel').innerHTML = `
+        <div class="detail-header fade-up">
+            <div class="detail-avatar">${c.initial}</div>
+            <div>
+                <div class="detail-name">
+                    ${c.name}
+                    <span class="rank-badge rank-${c.rank}" style="font-size:12px">${c.rankLabel}</span>
+                </div>
+                <div class="detail-sub">好きなメニュー：${c.favoriteMenu}</div>
+                <div class="stat-row">
+                    <div class="stat-item">
+                        <label>来店回数</label>
+                        <span class="val">${c.visits}<span class="unit">回</span></span>
+                    </div>
+                    <div class="stat-item">
+                        <label>累計売上</label>
+                        <span class="val">¥${(c.totalSpend / 10000).toFixed(1)}<span class="unit">万</span></span>
+                    </div>
+                    <div class="stat-item">
+                        <label>最終来店</label>
+                        <span class="val" style="font-size:15px">${fmt(c.lastVisit)}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section fade-up" style="animation-delay:0.05s">
+            <div class="section-title">VIP昇格プログレス</div>
+            <div class="vip-progress">
+                <div class="vip-label-row">
+                    <span class="vip-current">現在：${c.rankLabel}</span>
+                    <span class="vip-next">${vipNext}</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width:${c.progress}%"></div>
+                </div>
+                <div class="progress-steps">
+                    <span>BRONZE</span><span>SILVER</span><span>GOLD</span><span>PLATINUM</span>
+                </div>
+            </div>
+        </div>
+
+        ${c.alerts.length ? `
+        <div class="section fade-up" style="animation-delay:0.08s">
+            <div class="section-title">アラート</div>
+            ${alertsHtml}
+        </div>` : ''}
+
+        <div class="section fade-up" style="animation-delay:0.1s">
+            <div class="section-title">セラピスト相性スコア</div>
+            <div class="compat-list">${compatHtml}</div>
+        </div>
+
+        <div class="section fade-up" style="animation-delay:0.13s">
+            <div class="section-title">来店履歴</div>
+            <div class="timeline">${historyHtml}</div>
+        </div>
+    `;
+}
+
+/* ====== インタラクション ====== */
+function selectCustomer(id) {
+    selectedId = id;
+    renderList();
+    renderDetail(id);
+}
+
+function filterBy(btn, filter) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    renderList();
+}
+
+function openAlert(customerId, type) {
+    const c = customers.find(x => x.id === customerId);
+    const isBirthday = type === 'birthday';
+    document.getElementById('alertTitle').textContent =
+        isBirthday ? `${c.name} 様の誕生日` : `${c.name} 様の記念日`;
+    document.getElementById('alertBody').textContent =
+        isBirthday
+            ? 'お誕生日おめでとうメッセージをLINEで送信しますか？\n特別割引クーポン（10%OFF）を添付することもできます。'
+            : '記念日のお祝いメッセージを送信しますか？\n次回ご来店時のサービスアップグレードを提案することもできます。';
+    document.getElementById('alertOverlay').classList.add('is-active');
+}
+
+function closeOverlay() {
+    document.getElementById('alertOverlay').classList.remove('is-active');
+}
+
+/* ====== 検索 ====== */
+document.getElementById('searchInput').addEventListener('input', renderList);
+
+/* ====== 初期描画 ====== */
+renderList();
+renderDetail(selectedId);
+</script>
+</body>
+</html>
